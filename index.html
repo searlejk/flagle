@@ -88,6 +88,7 @@ canvas.map{width:200px;height:133px;display:block;background:#eef2f5;box-shadow:
     <button id="btnAll" class="chip">Whole world</button>
     <button id="btnNone" class="chip">Clear</button>
     <label><input type="checkbox" id="limitChoices" checked> <span>Only offer countries from my selection as answers</span></label>
+    <label><input type="checkbox" id="showArrows" checked> <span>Show direction arrows on guess maps</span></label>
   </div>
 </aside>
 <main>
@@ -194,12 +195,15 @@ document.getElementById('btnAll').onclick=()=>{ALLSUBS.forEach(s=>sel.add(s.key)
 document.getElementById('btnNone').onclick=()=>{sel.clear();save();renderCats()};
 document.getElementById('limitChoices').onchange=e=>{try{localStorage.setItem('fp_limit',e.target.checked?'1':'0')}catch(_){}};
 
+try{document.getElementById('showArrows').checked=localStorage.getItem('fp_arrows')!=='0'}catch(e){}
+document.getElementById('showArrows').onchange=e=>{try{localStorage.setItem('fp_arrows',e.target.checked?'1':'0')}catch(_){}if(world)guessedRedraw()};
+
 /* ---------- map ---------- */
 let world=null,features=[],featById={};
 function padId(i){return i==null?null:String(i).padStart(3,'0')}
 const VIEWS={africa:[17,2,46],europe:[14,53,30],asia:[90,32,62],na:[-98,37,50],sa:[-60,-18,33],oce:[155,-18,52]};
 function continentOf(c){return GROUPS.find(g=>g.id!=='theme'&&g.subs.some(s=>s.sr.includes(c.sr))).id}
-function drawMap(cv,code){
+function drawMap(cv,code,toward){
   const c=byCode[code],ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
   ctx.fillStyle='#eef2f5';ctx.fillRect(0,0,W,H);
   if(!world)return;
@@ -220,6 +224,43 @@ function drawMap(cv,code){
   if(!pb||!isFinite(pb[0][0])||(pb[1][0]-pb[0][0])<W*0.05){
     const p=pb&&isFinite(pb[0][0])?[(pb[0][0]+pb[1][0])/2,(pb[0][1]+pb[1][1])/2]:proj([c.ll[1],c.ll[0]]);
     if(p){ctx.beginPath();ctx.arc(p[0],p[1],W*0.045,0,7);ctx.strokeStyle='#d62828';ctx.lineWidth=W/144;ctx.stroke()}
+  }
+  if(toward&&toward!==code&&$('showArrows').checked){
+    const at=proj([c.ll[1],c.ll[0]])||[W/2,H/2];
+    drawArrows(ctx,W,H,at,directions(c,byCode[toward]));
+  }
+}
+// Which way to move from one country to another: up to one vertical and one horizontal arrow.
+function directions(from,to){
+  const dLat=to.ll[0]-from.ll[0];
+  const dLon=((to.ll[1]-from.ll[1]+540)%360)-180; // shortest way round the globe
+  const vert=dLat>0?'up':'down',horiz=dLon>0?'right':'left';
+  if(from.c==='aq'||to.c==='aq')return[vert]; // east/west means nothing at the pole
+  const out=[];
+  if(Math.abs(dLat)>=2)out.push(vert);
+  if(Math.abs(dLon)>=2)out.push(horiz);
+  if(!out.length)out.push(Math.abs(dLat)>=Math.abs(dLon)?vert:horiz);
+  return out;
+}
+function drawArrows(ctx,W,H,at,dirs){
+  const gap=W*0.055,len=W*0.17,head=W*0.055,m=W*0.025;
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const V={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  for(const d of dirs){
+    const [dx,dy]=V[d];
+    // start just outside the guessed country, nudged inward if the arrow would leave the map
+    let x=at[0]+dx*gap,y=at[1]+dy*gap;
+    x=clamp(x,m+(dx<0?len:0),W-m-(dx>0?len:0));
+    y=clamp(y,m+(dy<0?len:0),H-m-(dy>0?len:0));
+    if(!dx)x=clamp(x,m+head,W-m-head);
+    if(!dy)y=clamp(y,m+head,H-m-head);
+    const ex=x+dx*len,ey=y+dy*len,bx=ex-dx*head,by=ey-dy*head,w=head*0.28,h=head*0.75;
+    ctx.beginPath();
+    ctx.moveTo(x-dy*w,y+dx*w);ctx.lineTo(bx-dy*w,by+dx*w);ctx.lineTo(bx-dy*h,by+dx*h);
+    ctx.lineTo(ex,ey);
+    ctx.lineTo(bx+dy*h,by-dx*h);ctx.lineTo(bx+dy*w,by-dx*w);ctx.lineTo(x+dy*w,y-dx*w);
+    ctx.closePath();
+    ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=W/100;ctx.stroke();ctx.fillStyle='#111';ctx.fill();
   }
 }
 
@@ -286,7 +327,7 @@ const $=id=>document.getElementById(id);
 function newGame(){
   const p=pool();if(!p.length)return;
   let code;do{code=p[Math.floor(Math.random()*p.length)]}while(p.length>1&&target&&code===target.c);
-  target=byCode[code];guessed=[];over=false;known.fill(255);drawRunning();
+  target=byCode[code];guessed=[];over=false;known.fill(255);drawRunning();$('run').parentNode.style.display='';
   $('guesses').innerHTML='';
   $('answer').classList.remove('show');
   $('btnNext').style.display='none';$('btnGuess').style.display='';$('btnGive').style.display='';
@@ -349,7 +390,7 @@ async function submit(c){
   row.innerHTML=`<div class="info"><div class="rname">${c.n}</div><div class="pct"></div></div><img class="gf" src="flags/${c.c}.png" alt=""><canvas class="sim"></canvas><canvas class="map" width="600" height="400"></canvas>`;
   
   $('guesses').prepend(row);
-  drawMap(row.querySelector('canvas.map'),c.c);
+  drawMap(row.querySelector('canvas.map'),c.c,target.c);
   const pct=await compare(c.c,target.c,row.querySelector('canvas.sim'));
   row.querySelector('.pct').textContent=win?'Correct! #'+guessed.length:pct+'% match';
   if(win)finish(true);else $('q').focus();
@@ -363,6 +404,7 @@ function finish(won){
   $('ansFlag').src='flags/'+target.c+'.png';
   $('answer').classList.add('show');
   drawMap($('ansMap'),target.c);
+  $('run').parentNode.style.display='none';
   $('btnNext').style.display='';$('btnGuess').style.display='none';$('btnGive').style.display='none';$('q').disabled=true;
   $('msg').textContent='';
   setTimeout(()=>$('btnNext').focus(),0);
@@ -385,7 +427,7 @@ fetch('lib/countries-50m.json').then(r=>r.json()).then(t=>{
 function guessedRedraw(){
   document.querySelectorAll('#guesses .row').forEach(r=>{
     const name=r.querySelector('.rname').textContent;
-    const c=C.find(x=>x.n===name);if(c)drawMap(r.querySelector('canvas.map'),c.c);
+    const c=C.find(x=>x.n===name);if(c)drawMap(r.querySelector('canvas.map'),c.c,target.c);
   });
   if(over)drawMap($('ansMap'),target.c);
 }
