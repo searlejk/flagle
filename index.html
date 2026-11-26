@@ -288,7 +288,7 @@ function loadImg(code){return imgCache[code]||(imgCache[code]=new Promise(res=>{
 async function grid(code){
   if(gridCache[code])return gridCache[code];
   const img=await loadImg(code),cv=document.createElement('canvas');cv.width=GW;cv.height=GH;
-  const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,GW,GH);
+  const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,0,0,GW,GH); // no smoothing: it would invent blend colors along stripe edges
   const d=x.getImageData(0,0,GW,GH).data,raw=new Uint8Array(GW*GH);
   for(let i=0;i<GW*GH;i++)raw[i]=d[i*4+3]<128?9:snap(d[i*4],d[i*4+1],d[i*4+2]); // 9 = outside the flag (letterboxed exceptions)
   const out=new Uint8Array(GW*GH),cnt=new Uint8Array(10);

@@ -2,3 +2,6 @@ flags_orig/
 compare.html
 rc.json
 .DS_Store
+stripes_before/
+stripes_diff/
+compare_stripes.html
