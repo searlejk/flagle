@@ -88,7 +88,7 @@ canvas.map{width:200px;height:133px;display:block;background:#eef2f5;box-shadow:
     <button id="btnAll" class="chip">Whole world</button>
     <button id="btnNone" class="chip">Clear</button>
     <label><input type="checkbox" id="limitChoices" checked> <span>Only offer countries from my selection as answers</span></label>
-    <label><input type="checkbox" id="showArrows" checked> <span>Show direction arrows on guess maps</span></label>
+    <label><input type="checkbox" id="showArrows"> <span>Show direction arrows on guess maps</span></label>
   </div>
 </aside>
 <main>
@@ -195,13 +195,13 @@ document.getElementById('btnAll').onclick=()=>{ALLSUBS.forEach(s=>sel.add(s.key)
 document.getElementById('btnNone').onclick=()=>{sel.clear();save();renderCats()};
 document.getElementById('limitChoices').onchange=e=>{try{localStorage.setItem('fp_limit',e.target.checked?'1':'0')}catch(_){}};
 
-try{document.getElementById('showArrows').checked=localStorage.getItem('fp_arrows')!=='0'}catch(e){}
+try{document.getElementById('showArrows').checked=localStorage.getItem('fp_arrows')==='1'}catch(e){}
 document.getElementById('showArrows').onchange=e=>{try{localStorage.setItem('fp_arrows',e.target.checked?'1':'0')}catch(_){}if(world)guessedRedraw()};
 
 /* ---------- map ---------- */
 let world=null,features=[],featById={};
 function padId(i){return i==null?null:String(i).padStart(3,'0')}
-const VIEWS={africa:[17,2,46],europe:[14,53,30],asia:[90,32,62],na:[-98,37,50],sa:[-60,-18,33],oce:[155,-18,52]};
+const VIEWS={africa:[17,2,46],europe:[14,53,48],asia:[90,32,62],na:[-98,37,50],sa:[-60,-18,33],oce:[155,-18,52]};
 function continentOf(c){return GROUPS.find(g=>g.id!=='theme'&&g.subs.some(s=>s.sr.includes(c.sr))).id}
 function drawMap(cv,code,toward){
   const c=byCode[code],ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
