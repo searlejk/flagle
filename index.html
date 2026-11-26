@@ -27,8 +27,8 @@ body.collapsed #tab{left:0}
 .chip small{opacity:.55;margin-left:4px}
 .tools{margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .tools label{display:flex;gap:6px;align-items:flex-start;cursor:pointer;width:100%}
-main{max-width:760px;margin:0 auto;padding:22px 20px 70px;transition:margin .25s}
-@media(min-width:1180px){body:not(.collapsed) main{margin-left:calc(310px + (100vw - 310px - 760px)/2)}}
+main{max-width:820px;margin:0 auto;padding:28px 20px 70px;transition:margin .25s}
+@media(min-width:1140px){body:not(.collapsed) main{margin-left:calc(310px + (100vw - 310px - 820px)/2)}}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 h1{font-size:30px;font-weight:normal;margin:0}
 .stats{color:var(--mute);font-size:14px}
@@ -47,30 +47,34 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 #btnGive{background:#dcdad6;padding:0 22px}
 #btnNext{flex:1;background:#99d37d}
 .btns button:hover{filter:brightness(.96)}
-.msg{color:var(--mute);font-size:15px;min-height:22px;margin:10px 0 2px}
+.msg{color:var(--mute);font-size:15px;margin:10px 0 2px}
+.msg:empty{display:none}
 .msg.err{color:#c33}
 .legend{display:flex;gap:16px;color:var(--mute);font-size:14px;align-items:center;flex-wrap:wrap}
 .sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
-.target{margin:0}
-.target:has(.answer.show){margin:6px 0 20px}
+.target{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;margin:6px 0 22px}
+.runbox{text-align:center}
+.runflag{width:281px;height:188px;display:block;box-shadow:2px 3px 6px rgba(0,0,0,.35)}
+.runlab{font-size:14px;color:var(--mute);margin-top:6px}
 .mystery{width:225px;height:150px;border:2px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:44px;color:#bbb;background:#fafafa}
 .answer{display:none}
 .answer.show{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .answer h2{margin:0 0 8px;font-size:26px;font-weight:normal}
 .answer h2 span{display:block;color:var(--mute);font-size:15px}
-.flag{width:225px;height:150px;object-fit:contain;background:#e8e8e8;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
-canvas.map{width:120px;height:80px;display:block;background:#eef2f5;border:1px solid #ccc}
-.row{display:grid;grid-template-columns:110px 160px 160px 120px;gap:14px;align-items:center;margin:26px 0;justify-content:start}
+.flag{width:281px;height:188px;object-fit:contain;background:#e8e8e8;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
+canvas.map{width:200px;height:133px;display:block;background:#eef2f5;box-shadow:2px 3px 6px rgba(0,0,0,.35)}
+#ansMap{width:281px;height:188px}
+.row{display:grid;grid-template-columns:120px 200px 200px 200px;gap:14px;align-items:center;margin:26px 0;justify-content:start}
 .row .info{text-align:right}
 .rname{font-size:23px;line-height:1.15}
 .rsub,.pct{font-size:14px;color:var(--mute)}
 .row.win .rname{color:#3d8a2a}
-.row img.gf{width:160px;height:107px;object-fit:contain;background:#e8e8e8;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
-.row canvas.sim{width:160px;height:107px;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
-@media(max-width:700px){
-  .row{grid-template-columns:1fr 1fr;}
+.row img.gf{width:200px;height:133px;object-fit:contain;background:#e8e8e8;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
+.row canvas.sim{width:200px;height:133px;box-shadow:2px 3px 6px rgba(0,0,0,.35);display:block}
+@media(max-width:820px){
+  .row{grid-template-columns:repeat(2,minmax(0,200px));}
   .row .info{grid-column:1/-1;text-align:left;order:-1}
-  .row canvas.map{grid-column:1/-1}
+  .row img.gf,.row canvas.sim,.row canvas.map{width:100%;height:auto;aspect-ratio:3/2}
 }
 </style>
 </head>
@@ -87,11 +91,11 @@ canvas.map{width:120px;height:80px;display:block;background:#eef2f5;border:1px s
   </div>
 </aside>
 <main>
-  <header><h1>Flag Practice</h1><div class="stats" id="stats"></div></header>
   <div class="target">
+    <div class="runbox"><canvas id="run" class="runflag" width="300" height="200"></canvas><div class="runlab">Found so far</div></div>
     <div class="answer" id="answer">
       <img id="ansFlag" class="flag" alt="">
-      <div><h2 id="ansName"></h2><canvas id="ansMap" class="map" width="360" height="240"></canvas></div>
+      <div><h2 id="ansName"></h2><canvas id="ansMap" class="map" width="600" height="400"></canvas></div>
     </div>
   </div>
   <div class="lbl">Search for a flag...</div>
@@ -105,10 +109,6 @@ canvas.map{width:120px;height:80px;display:block;background:#eef2f5;border:1px s
     <button id="btnNext" style="display:none">Next flag →</button>
   </div>
   <div class="msg" id="msg"></div>
-  <div class="legend">
-    <span><span class="sw" style="background:#78b05a"></span>same colour in the same spot as the mystery flag</span>
-    <span><span class="sw" style="background:#1f1f1f"></span>different</span>
-  </div>
   <div id="guesses"></div>
 </main>
 <script src="lib/d3-array.min.js"></script>
@@ -141,6 +141,8 @@ const GROUPS=[
  {id:'oce',name:'Oceania',subs:[
   {name:'Australia, NZ & Melanesia',sr:['Australia and New Zealand','Melanesia']},
   {name:'Micronesia & Polynesia',sr:['Micronesia','Polynesia']}]},
+ {id:'ant',name:'Antarctica',subs:[
+  {name:'Antarctica',sr:['Antarctic']}]},
  {id:'theme',name:'By theme',subs:[
   {name:"Moon / crescent",codes:["dz", "az", "bn", "km", "ly", "my", "mv", "mr", "pk", "sg", "tn", "tr", "tm", "uz"]},
   {name:"Triangle on the left",codes:["bs", "cu", "cz", "dj", "er", "gq", "gy", "jo", "km", "mz", "ph", "ps", "sd", "ss", "st", "tl", "vu", "zw"]},
@@ -201,23 +203,28 @@ function drawMap(cv,code){
   const c=byCode[code],ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
   ctx.fillStyle='#eef2f5';ctx.fillRect(0,0,W,H);
   if(!world)return;
-  const [cx,cy,hs]=VIEWS[continentOf(c)];
-  const proj=d3.geoMercator().rotate([-cx,0]).center([0,cy]).scale((W/2)/(hs*Math.PI/180)).translate([W/2,H/2]);
+  const cont=continentOf(c);let proj;
+  if(cont==='ant'){ // Mercator can't show the pole, so look straight down on it
+    proj=d3.geoAzimuthalEqualArea().rotate([0,90]).scale(H*1.05).translate([W/2,H/2]).clipAngle(60);
+  }else{
+    const [cx,cy,hs]=VIEWS[cont];
+    proj=d3.geoMercator().rotate([-cx,0]).center([0,cy]).scale((W/2)/(hs*Math.PI/180)).translate([W/2,H/2]);
+  }
   const path=d3.geoPath(proj,ctx);
-  ctx.lineWidth=0.5;ctx.strokeStyle='#fff';ctx.fillStyle='#cfd5db';
+  ctx.lineWidth=W/720;ctx.strokeStyle='#fff';ctx.fillStyle='#cfd5db';
   for(const g of features){ctx.beginPath();path(g);ctx.fill();ctx.stroke()}
   const f=c.id?featById[c.id]:features.find(x=>x.properties.name==='Kosovo');
-  if(f){ctx.beginPath();path(f);ctx.fillStyle='#d62828';ctx.fill();ctx.strokeStyle='#d62828';ctx.lineWidth=1;ctx.stroke()}
+  if(f){ctx.beginPath();path(f);ctx.fillStyle='#d62828';ctx.fill();ctx.strokeStyle='#d62828';ctx.lineWidth=W/360;ctx.stroke()}
   // ring so small countries / islands can still be spotted on a continent-sized map
   const pb=f?path.bounds(f):null;
   if(!pb||!isFinite(pb[0][0])||(pb[1][0]-pb[0][0])<W*0.05){
     const p=pb&&isFinite(pb[0][0])?[(pb[0][0]+pb[1][0])/2,(pb[0][1]+pb[1][1])/2]:proj([c.ll[1],c.ll[0]]);
-    if(p){ctx.beginPath();ctx.arc(p[0],p[1],W*0.045,0,7);ctx.strokeStyle='#d62828';ctx.lineWidth=2.5;ctx.stroke()}
+    if(p){ctx.beginPath();ctx.arc(p[0],p[1],W*0.045,0,7);ctx.strokeStyle='#d62828';ctx.lineWidth=W/144;ctx.stroke()}
   }
 }
 
 /* ---------- flag comparison ---------- */
-// Every flag is stretched to the same 300x200 size and each pixel snapped to the nearest of 9 base colours.
+// Every flag is stretched to the same 300x200 size and each pixel snapped to the nearest of 9 base colors.
 // A 3x3 majority filter then removes 1px anti-aliasing seams, but keeps stars, crests and thin stripes.
 const GW=300,GH=200;
 const PAL=[[255,255,255],[20,20,20],[206,17,38],[255,130,0],[252,209,22],[0,150,70],[0,56,168],[129,169,215],[120,70,30]];
@@ -251,32 +258,42 @@ async function grid(code){
   }
   return gridCache[code]=out;
 }
-// Pure green/black mask: green where the guess has the same colour in the same spot as the answer, black elsewhere.
-async function compare(guess,answer,cv){
-  const [a,b]=await Promise.all([grid(guess),grid(answer)]);
-  cv.width=GW;cv.height=GH;const x=cv.getContext('2d');
-  const im=x.createImageData(GW,GH);let m=0;
+// Shows only the parts of the guess that match the hidden flag (same color, same spot) in their real color; black elsewhere.
+// Matched cells are also added to the running total flag at the top.
+let known=new Uint8Array(GW*GH).fill(255); // 255 = not found yet
+function paintCells(cv,cells,unknownRGB,outsideRGB){
+  cv.width=GW;cv.height=GH;const x=cv.getContext('2d'),im=x.createImageData(GW,GH);
   for(let i=0;i<GW*GH;i++){
-    const ok=a[i]===b[i];if(ok)m++;
-    im.data[i*4]=ok?120:17;im.data[i*4+1]=ok?176:17;im.data[i*4+2]=ok?90:17;im.data[i*4+3]=255;
+    const k=cells[i],rgb=k===255?unknownRGB:k===9?outsideRGB:PAL[k];
+    im.data[i*4]=rgb[0];im.data[i*4+1]=rgb[1];im.data[i*4+2]=rgb[2];im.data[i*4+3]=255;
   }
   x.putImageData(im,0,0);
+}
+async function compare(guess,answer,cv){
+  const [a,b]=await Promise.all([grid(guess),grid(answer)]);
+  const cells=new Uint8Array(GW*GH);let m=0;
+  for(let i=0;i<GW*GH;i++){
+    if(a[i]===b[i]){m++;cells[i]=a[i];known[i]=a[i]}else cells[i]=255;
+  }
+  paintCells(cv,cells,[0,0,0],[255,255,255]);
+  drawRunning();
   return Math.round(m/(GW*GH)*100);
 }
+function drawRunning(){paintCells($('run'),known,[208,208,208],[255,255,255])}
 
 /* ---------- game ---------- */
 const $=id=>document.getElementById(id);
 function newGame(){
   const p=pool();if(!p.length)return;
   let code;do{code=p[Math.floor(Math.random()*p.length)]}while(p.length>1&&target&&code===target.c);
-  target=byCode[code];guessed=[];over=false;
+  target=byCode[code];guessed=[];over=false;known.fill(255);drawRunning();
   $('guesses').innerHTML='';
   $('answer').classList.remove('show');
   $('btnNext').style.display='none';$('btnGuess').style.display='';$('btnGive').style.display='';
-  $('q').disabled=false;$('q').value='';$('msg').textContent='Guess the mystery flag. Green cells show where your guess matches it.';$('msg').className='msg';
+  $('q').disabled=false;$('q').value='';$('msg').textContent='';$('msg').className='msg';
   $('q').focus();closeDD();renderStats();
 }
-function renderStats(){
+function renderStats(){if(!$('stats'))return;
   const avg=stats.wins?(stats.guesses/stats.wins).toFixed(1):'–';
   $('stats').innerHTML=`Solved <b>${stats.wins}</b>/${stats.games} · avg guesses <b>${avg}</b> · streak <b>${stats.streak}</b> (best ${stats.best})`;
 }
@@ -329,7 +346,7 @@ async function submit(c){
   guessed.push(c.c);$('q').value='';closeDD();$('msg').className='msg';
   const win=c.c===target.c;
   const row=document.createElement('div');row.className='row'+(win?' win':'');
-  row.innerHTML=`<div class="info"><div class="rname">${c.n}</div><div class="pct"></div></div><img class="gf" src="flags/${c.c}.png" alt=""><canvas class="sim"></canvas><canvas class="map" width="360" height="240"></canvas>`;
+  row.innerHTML=`<div class="info"><div class="rname">${c.n}</div><div class="pct"></div></div><img class="gf" src="flags/${c.c}.png" alt=""><canvas class="sim"></canvas><canvas class="map" width="600" height="400"></canvas>`;
   
   $('guesses').prepend(row);
   drawMap(row.querySelector('canvas.map'),c.c);
@@ -347,7 +364,7 @@ function finish(won){
   $('answer').classList.add('show');
   drawMap($('ansMap'),target.c);
   $('btnNext').style.display='';$('btnGuess').style.display='none';$('btnGive').style.display='none';$('q').disabled=true;
-  $('msg').textContent=won?'Nice! Click “Next flag” (or press Enter).':'Gave up – study the map and flag, then try the next one.';
+  $('msg').textContent='';
   setTimeout(()=>$('btnNext').focus(),0);
 }
 $('btnGive').onclick=()=>{if(!over)finish(false)};
@@ -360,7 +377,6 @@ $('tab').onclick=()=>{const c=document.body.classList.toggle('collapsed');try{lo
 renderCats();renderStats();newGame();
 fetch('lib/countries-50m.json').then(r=>r.json()).then(t=>{
   world=t;features=topojson.feature(t,t.objects.countries).features;
-  features=features.filter(f=>f.properties.name!=='Antarctica');
   features.forEach(f=>{if(f.id!=null)featById[padId(f.id)]=f});
   // redraw any maps already requested
   document.querySelectorAll('.row').forEach((r,i)=>{});
